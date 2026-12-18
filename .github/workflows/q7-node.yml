@@ -1,5 +1,8 @@
 name: Node
 
+on:
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -8,6 +11,8 @@ jobs:
         working-directory: node
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: release
 
       - uses: actions/setup-node@v4
         with:
@@ -16,5 +21,14 @@ jobs:
       - name: Install
         run: npm install
 
-      - name: Check
-        run: node --check src/index.js
+      - name: Unit tests
+        run: npm test
+
+      - name: Build Docker image
+        run: docker build -t api-node .
+
+      - name: Run Docker image
+        run: docker run -d --name api -p 8080:8080 api-node
+
+      - name: Check /healthy endpoint
+        run: curl -f --retry 10 --retry-all-errors --retry-delay 2 http://localhost:8080/healthy
